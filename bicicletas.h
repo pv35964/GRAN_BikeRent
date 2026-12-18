@@ -1,5 +1,6 @@
-#ifndef BICICLETAS_H_INCLUDED
-#define BICICLETAS_H_INCLUDED
+#ifndef BICICLETAS_H
+#define BICICLETAS_H
+
 #include "config.h"
 
 /* Tipos de bicicleta. NUM_TIPOS serve de contador e de tamanho de arrays. */
@@ -19,6 +20,8 @@ typedef struct
     TipoBicicleta tipo;   /* tipo da bicicleta                            */
     char estado;          /* so pode ser 'D' (disponivel), 'A' (alugada)
                              ou 'M' (em manutencao)                       */
+    char motivo;          /* se estado == 'M': 'a' (avaria), 'r' (revisao)
+                             ou 'o' (outro); caso contrario, '-'          */
 } Bicicleta;
 
 /* A frota guardada em memoria dinamica */
@@ -53,7 +56,16 @@ ResultadoFrota carregarFrotaTxt(Frota *frota, const char *nomeFicheiro);
 void contarEstados(const Frota *frota, int *disponiveis, int *alugadas, int *manutencao);
 
 /* Devolve a bicicleta com este id, ou NULL se nao existir. */
-const Bicicleta *procurarBicicleta(const Frota *frota, int id);
+Bicicleta *procurarBicicleta(const Frota *frota, int id);
+
+/* Devolve a primeira bicicleta disponivel do tipo pedido, ou NULL se nao houver. */
+Bicicleta *procurarDisponivel(const Frota *frota, TipoBicicleta tipo);
+
+/* Conta as bicicletas disponiveis de um tipo. */
+int contarDisponiveisPorTipo(const Frota *frota, TipoBicicleta tipo);
+
+/* Devolve 1 se todos os campos da bicicleta tiverem valores validos, 0 caso contrario. */
+int bicicletaValida(const Bicicleta *bicicleta);
 
 /* Conversoes tipo <-> texto */
 const char *tipoParaTexto(TipoBicicleta tipo);

@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <limits.h>
 #include "bicicletas.h"
 
 /* Nomes dos tipos, na mesma ordem do enum TipoBicicleta */
@@ -28,6 +29,20 @@ int textoParaTipo(const char *texto, TipoBicicleta *tipo)
         }
     }
     return 0;
+}
+
+int bicicletaValida(const Bicicleta *b)
+{
+    if (b == NULL || b->id <= 0 || b->tipo < 0 || b->tipo >= NUM_TIPOS)
+        return 0;
+
+    if (b->estado == ESTADO_MANUTENCAO)
+    {
+        /* Em manutencao tem de ter um motivo valido */
+        return b->motivo == MOTIVO_AVARIA || b->motivo == MOTIVO_REVISAO || b->motivo == MOTIVO_OUTRO;
+    }
+    /* Nos outros estados nao pode haver motivo */
+    return (b->estado == ESTADO_DISPONIVEL || b->estado == ESTADO_ALUGADA) && b->motivo == MOTIVO_NENHUM;
 }
 
 const char *estadoParaTexto(char estado)
@@ -69,7 +84,7 @@ void libertarFrota(Frota *frota)
     free(frota);
 }
 
-const Bicicleta *procurarBicicleta(const Frota *frota, int id)
+Bicicleta *procurarBicicleta(const Frota *frota, int id)
 {
     if (frota == NULL)
         return NULL;
@@ -83,6 +98,82 @@ const Bicicleta *procurarBicicleta(const Frota *frota, int id)
     return NULL;
 }
 
+Bicicleta *procurarDisponivel(const Frota *frota, TipoBicicleta tipo)
+{
+    if (frota == NULL)
+        return NULL;
+
+    /* Primeira bicicleta do tipo pedido que esteja disponivel */
+    for (int i = 0; i < frota->total; i++)
+    {
+        if (frota->lista[i].tipo == tipo && frota->lista[i].estado == ESTADO_DISPONIVEL)
+            return &frota->lista[i];
+    }
+    return NULL;
+}
+
+int contarDisponiveisPorTipo(const Frota *frota, TipoBicicleta tipo)
+{
+    int contador = 0;
+
+    if (frota == NULL)
+        return 0;
+
+    for (int i = 0; i < frota->total; i++)
+    {
+        if (frota->lista[i].tipo == tipo && frota->lista[i].estado == ESTADO_DISPONIVEL)
+            contador++;
+    }
+    return contador;
+}
+
+/* Resultado de interpretar uma linha do ficheiro */
+typedef enum
+{
+    LINHA_OK = 0,
+    LINHA_VAZIA,      /* linha em branco: ignorar        */
+    LINHA_INVALIDA    /* campos em falta ou valores maus */
+} ResultadoLinha;
+
+/* Interpreta uma linha "<id> <tipo> <estado>" e preenche *b.
+   Nota: strtok altera a linha recebida. */
+static ResultadoLinha interpretarLinhaFrota(char *linha, Bicicleta *b)
+{
+    char *campoId = strtok(linha, SEPARADORES);
+    if (campoId == NULL)
+        return LINHA_VAZIA;
+
+    char *campoTipo = strtok(NULL, SEPARADORES);
+    char *campoEstado = strtok(NULL, SEPARADORES);
+    char *sobras = strtok(NULL, SEPARADORES);   /* tem de ser NULL: nao pode haver mais campos */
+    if (campoTipo == NULL || campoEstado == NULL || sobras != NULL)
+        return LINHA_INVALIDA;
+
+    /* id: inteiro positivo, sem lixo no fim */
+    char *fim = NULL;
+    long id = strtol(campoId, &fim, 10);
+    if (fim == campoId || *fim != '\0' || id <= 0 || id > INT_MAX)
+        return LINHA_INVALIDA;
+
+    /* tipo: tem de ser um dos nomes conhecidos */
+    TipoBicicleta tipo = TIPO_BTT;
+    if (!textoParaTipo(campoTipo, &tipo))
+        return LINHA_INVALIDA;
+
+    /* estado: um unico caracter 'D', 'A' ou 'M' */
+    char estado = campoEstado[0];
+    if (campoEstado[1] != '\0' ||
+        (estado != ESTADO_DISPONIVEL && estado != ESTADO_ALUGADA && estado != ESTADO_MANUTENCAO))
+        return LINHA_INVALIDA;
+
+    b->id = (int)id;
+    b->tipo = tipo;
+    b->estado = estado;
+    /* O ficheiro de instalacao nao indica o motivo: se estiver em manutencao fica "outro" */
+    b->motivo = (estado == ESTADO_MANUTENCAO) ? MOTIVO_OUTRO : MOTIVO_NENHUM;
+    return LINHA_OK;
+}
+
 ResultadoFrota carregarFrotaTxt(Frota *frota, const char *nomeFicheiro)
 {
     if (frota == NULL || nomeFicheiro == NULL)
@@ -93,47 +184,27 @@ ResultadoFrota carregarFrotaTxt(Frota *frota, const char *nomeFicheiro)
         return FROTA_ERRO_FICHEIRO;
 
     ResultadoFrota resultado = FROTA_OK;
-    int id = 0;
-    char textoTipo[TAM_TIPO] = "";
-    char estado = ' ';
-    int lidos = 0;
-
+    char linha[TAM_LINHA_FICHEIRO] = "";
     frota->total = 0;
 
-    /* Cada linha: <id> <tipo> <estado> (separados por TAB ou espacos).
-       O tamanho maximo do tipo e limitado no formato para evitar overflow. */
-    while ((lidos = fscanf(f, "%d %15s %c", &id, textoTipo, &estado)) == 3)
+    /* Ler linha a linha; fgets devolve NULL no fim do ficheiro */
+    while (resultado == FROTA_OK && fgets(linha, TAM_LINHA_FICHEIRO, f) != NULL)
     {
-        TipoBicicleta tipo = TIPO_BTT;
+        Bicicleta nova = {0, TIPO_BTT, ESTADO_DISPONIVEL, MOTIVO_NENHUM};
+        ResultadoLinha rl = interpretarLinhaFrota(linha, &nova);
 
-        /* Validar os dados lidos */
-        if (id <= 0 || !textoParaTipo(textoTipo, &tipo) ||
-            (estado != ESTADO_DISPONIVEL && estado != ESTADO_ALUGADA && estado != ESTADO_MANUTENCAO))
-        {
+        if (rl == LINHA_INVALIDA)
             resultado = FROTA_ERRO_FORMATO;
-            break;
-        }
-        if (procurarBicicleta(frota, id) != NULL)
+        else if (rl == LINHA_OK)
         {
-            resultado = FROTA_ERRO_ID_REPETIDO;
-            break;
+            if (procurarBicicleta(frota, nova.id) != NULL)
+                resultado = FROTA_ERRO_ID_REPETIDO;
+            else if (frota->total >= frota->capacidade)   /* nao pode exceder CAPACIDADE_MAX */
+                resultado = FROTA_ERRO_CAPACIDADE;
+            else
+                frota->lista[frota->total++] = nova;
         }
-        /* Nao pode exceder a capacidade maxima do negocio */
-        if (frota->total >= frota->capacidade)
-        {
-            resultado = FROTA_ERRO_CAPACIDADE;
-            break;
-        }
-
-        frota->lista[frota->total].id = id;
-        frota->lista[frota->total].tipo = tipo;
-        frota->lista[frota->total].estado = estado;
-        frota->total++;
     }
-
-    /* fscanf parou com lixo no meio do ficheiro */
-    if (resultado == FROTA_OK && lidos != EOF)
-        resultado = FROTA_ERRO_FORMATO;
 
     fclose(f);
     return resultado;

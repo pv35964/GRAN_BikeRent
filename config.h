@@ -1,9 +1,5 @@
 #ifndef CONFIG_H_INCLUDED
 #define CONFIG_H_INCLUDED
-/*
- * config.h - Constantes do projeto BikeRent.
- * Os parametros do grupo sao calculados a partir de NN.
- */
 
 /* NN = media arredondada dos numeros de aluno do grupo, resto da divisao por 100 */
 #define NN 46
@@ -24,6 +20,35 @@
 #define ESTADO_DISPONIVEL 'D'
 #define ESTADO_ALUGADA    'A'
 #define ESTADO_MANUTENCAO 'M'
+
+/* Motivos de manutencao (so faz sentido quando o estado e 'M') */
+#define MOTIVO_NENHUM  '-'   /* bicicleta nao esta em manutencao */
+#define MOTIVO_AVARIA  'a'
+#define MOTIVO_REVISAO 'r'   /* revisao periodica */
+#define MOTIVO_OUTRO   'o'
+
+/* Ficheiros binarios de persistencia */
+#define FICHEIRO_FROTA_BIN      "frota.bin"
+#define FICHEIRO_TARIFARIO_BIN  "tarifario.bin"
+#define FICHEIRO_ALUGUERES_BIN  "alugueres.bin"
+
+/* Tempo e calculo de precos */
+#define SEGUNDOS_POR_HORA   3600   /* para testar depressa, reduzir temporariamente (ex.: 10) */
+#define HORAS_POR_DIA       24
+#define PERCENTAGEM_TOTAL   100.0
+#define MIN_HORAS_FATURADAS 1      /* mesmo uma utilizacao curta paga pelo menos 1 hora */
+
+/* Alugueres: vetor dinamico que cresce quando enche */
+#define ALUGUERES_CAPACIDADE_INICIAL 20
+#define FATOR_CRESCIMENTO            2
+
+/* Formato das datas */
+#define TAM_DATA          32
+#define FORMATO_DATA_HORA "%d/%m/%Y %H:%M:%S"
+
+/* Leitura dos ficheiros de texto */
+#define TAM_LINHA_FICHEIRO 128        /* tamanho maximo de uma linha dos .txt          */
+#define SEPARADORES        " \t\r\n"   /* separadores de campos (TAB, espaco, fim de linha) */
 
 /* Interface */
 #define LINHAS_POR_PAGINA 10   /* bicicletas mostradas por pagina na listagem */

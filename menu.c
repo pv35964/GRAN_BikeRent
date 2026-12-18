@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <limits.h>
 #include "menu.h"
 #include "utils.h"
 #include "config.h"
@@ -30,7 +31,6 @@ void mostrarCabecalho(const Frota *frota)
 
 int menuPrincipal(const Frota *frota)
 {
-    char linha[TAM_LINHA] = "";
     int opcao = -1;
 
     /* Repetir ate o utilizador escolher uma opcao valida */
@@ -38,18 +38,18 @@ int menuPrincipal(const Frota *frota)
     {
         limparEcra();
         mostrarCabecalho(frota);
-        printf(" 1 - Listar bicicletas\n");
-        printf(" 0 - Sair\n");
+        printf(" %d - Listar bicicletas\n", OPCAO_LISTAR_BICICLETAS);
+        printf(" %d - Levantar bicicleta\n", OPCAO_LEVANTAMENTO);
+        printf(" %d - Devolver bicicleta\n", OPCAO_DEVOLUCAO);
+        printf(" %d - Gravar dados\n", OPCAO_GRAVAR);
+        printf(" %d - Sair\n", OPCAO_SAIR);
         imprimirLinha('-');
         printf(" Escolha a opcao: ");
 
-        if (!lerLinha(linha, TAM_LINHA))
+        ResultadoLeitura r = lerInteiro(OPCAO_SAIR, OPCAO_GRAVAR, &opcao);
+        if (r == LER_FIM)
             return OPCAO_SAIR;   /* fim de entrada: sair em seguranca */
-
-        char *fim = NULL;
-        opcao = (int)strtol(linha, &fim, 10);
-        if (fim != linha && *fim == '\0' &&
-            (opcao == OPCAO_SAIR || opcao == OPCAO_LISTAR_BICICLETAS))
+        if (r == LER_OK)
             return opcao;
 
         printf("\n Opcao invalida!\n");
@@ -162,5 +162,141 @@ void mostrarDetalheBicicleta(const Bicicleta *bicicleta, const Tarifario *tarifa
     printf(" Desconto de %d%% para %d ou mais horas\n (abaixo de %d horas).\n",
            DESCONTO_LONGA_DURACAO, HORAS_MIN_DESCONTO, LIMIAR_DIARIO);
     imprimirLinha('-');
+    pausar();
+}
+
+void mostrarTalao(const Aluguer *aluguer)
+{
+    if (aluguer == NULL)
+        return;
+
+    char dataInicio[TAM_DATA] = "";
+    char dataFim[TAM_DATA] = "";
+    formatarDataHora(aluguer->inicio, dataInicio, TAM_DATA);
+
+    imprimirLinha('=');
+    if (aluguer->estado == ALUGUER_EM_CURSO)
+        printf("          TALAO DE LEVANTAMENTO\n");
+    else
+        printf("              TALAO FINAL\n");
+    imprimirLinha('=');
+    printf(" Aluguer n.      : %d\n", aluguer->numero);
+    printf(" Bicicleta       : #%d (%s)\n", aluguer->idBicicleta, tipoParaTexto(aluguer->tipo));
+    printf(" Inicio          : %s\n", dataInicio);
+
+    /* Os dados de fim e pagamento so existem depois da devolucao */
+    if (aluguer->estado == ALUGUER_TERMINADO)
+    {
+        formatarDataHora(aluguer->fim, dataFim, TAM_DATA);
+        printf(" Fim             : %s\n", dataFim);
+        printf(" Horas faturadas : %d\n", aluguer->horasFaturadas);
+        imprimirLinha('-');
+        printf(" TOTAL A PAGAR   : %.2f EUR\n", aluguer->valor);
+    }
+    imprimirLinha('=');
+}
+
+void menuLevantamento(Frota *frota, Alugueres *alugueres)
+{
+    if (frota == NULL || alugueres == NULL)
+        return;
+
+    int escolha = -1;
+    ResultadoLeitura r = LER_INVALIDO;
+
+    /* Pedir o tipo ate ser valido (0 cancela) */
+    do
+    {
+        limparEcra();
+        mostrarCabecalho(frota);
+        printf(" LEVANTAMENTO - escolha o tipo de bicicleta\n\n");
+        for (int t = 0; t < NUM_TIPOS; t++)
+            printf(" %d - %-9s (%d disponiveis)\n", t + 1, tipoParaTexto((TipoBicicleta)t),
+                   contarDisponiveisPorTipo(frota, (TipoBicicleta)t));
+        printf(" 0 - Cancelar\n");
+        imprimirLinha('-');
+        printf(" Tipo: ");
+
+        r = lerInteiro(0, NUM_TIPOS, &escolha);
+        if (r == LER_FIM || (r == LER_OK && escolha == 0))
+            return;
+        if (r == LER_INVALIDO)
+        {
+            printf("\n Opcao invalida!\n");
+            pausar();
+        }
+    } while (r != LER_OK);
+
+    Aluguer *novo = NULL;
+    ResultadoLevantamento res = registarLevantamento(frota, alugueres, (TipoBicicleta)(escolha - 1),
+                                                     time(NULL), &novo);
+    limparEcra();
+    switch (res)
+    {
+    case LEVANTAMENTO_OK:
+        mostrarTalao(novo);
+        break;
+    case LEVANTAMENTO_SEM_DISPONIVEL:
+        printf(" Nao ha bicicletas %s disponiveis.\n", tipoParaTexto((TipoBicicleta)(escolha - 1)));
+        break;
+    default:
+        printf(" Erro ao registar o levantamento.\n");
+        break;
+    }
+    pausar();
+}
+
+void menuDevolucao(Frota *frota, Alugueres *alugueres, const Tarifario *tarifario)
+{
+    if (frota == NULL || alugueres == NULL || tarifario == NULL)
+        return;
+
+    int numero = 0;
+
+    limparEcra();
+    mostrarCabecalho(frota);
+    printf(" DEVOLUCAO\n\n");
+    printf(" Numero do aluguer (0 para cancelar): ");
+
+    ResultadoLeitura r = lerInteiro(0, INT_MAX, &numero);
+    if (r == LER_FIM || (r == LER_OK && numero == 0))
+        return;
+    if (r == LER_INVALIDO)
+    {
+        printf("\n Numero invalido!\n");
+        pausar();
+        return;
+    }
+
+    Aluguer *terminado = NULL;
+    ResultadoDevolucao res = registarDevolucao(frota, alugueres, tarifario, numero, time(NULL), &terminado);
+    limparEcra();
+    switch (res)
+    {
+    case DEVOLUCAO_OK:
+        mostrarTalao(terminado);
+        break;
+    case DEVOLUCAO_NAO_EXISTE:
+        printf(" Nao existe o aluguer n. %d.\n", numero);
+        break;
+    case DEVOLUCAO_JA_TERMINADO:
+        printf(" O aluguer n. %d ja foi devolvido.\n", numero);
+        break;
+    default:
+        printf(" Erro ao registar a devolucao.\n");
+        break;
+    }
+    pausar();
+}
+
+void menuGravarDados(const Frota *frota, const Tarifario *tarifario, const Alugueres *alugueres)
+{
+    ResultadoPersistencia r = gravarDados(frota, tarifario, alugueres);
+
+    limparEcra();
+    if (r == PERSIST_OK)
+        printf(" Dados gravados com sucesso.\n");
+    else
+        printf(" Erro ao gravar os dados: %s\n", persistenciaParaTexto(r));
     pausar();
 }
