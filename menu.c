@@ -22,7 +22,7 @@ void mostrarCabecalho(const Frota *frota)
     contarEstados(frota, &disponiveis, &alugadas, &manutencao);
 
     imprimirLinha('=');
-    printf("              B I K E R E N T\n");
+    printf("          V E K T O R   C I C L O S\n");
     printf("      Gestao de Aluguer de Bicicletas\n");
     imprimirLinha('=');
     printf(" Disponiveis: %d | Alugadas: %d | Manutencao: %d\n", disponiveis, alugadas, manutencao);

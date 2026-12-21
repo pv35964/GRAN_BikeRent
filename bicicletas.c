@@ -221,42 +221,6 @@ ResultadoFrota carregarFrotaTxt(Frota *frota, const char *nomeFicheiro, int *ign
     return resultado;
 }
 
-ResultadoFrota carregarFrotaTxt(Frota *frota, const char *nomeFicheiro)
-{
-    if (frota == NULL || nomeFicheiro == NULL)
-        return FROTA_ERRO_FICHEIRO;
-
-    FILE *f = fopen(nomeFicheiro, "r");
-    if (f == NULL)
-        return FROTA_ERRO_FICHEIRO;
-
-    ResultadoFrota resultado = FROTA_OK;
-    char linha[TAM_LINHA_FICHEIRO] = "";
-    frota->total = 0;
-
-    /* Ler linha a linha; fgets devolve NULL no fim do ficheiro */
-    while (resultado == FROTA_OK && fgets(linha, TAM_LINHA_FICHEIRO, f) != NULL)
-    {
-        Bicicleta nova = {0, TIPO_BTT, ESTADO_DISPONIVEL, MOTIVO_NENHUM};
-        ResultadoLinha rl = interpretarLinhaFrota(linha, &nova);
-
-        if (rl == LINHA_INVALIDA)
-            resultado = FROTA_ERRO_FORMATO;
-        else if (rl == LINHA_OK)
-        {
-            if (procurarBicicleta(frota, nova.id) != NULL)
-                resultado = FROTA_ERRO_ID_REPETIDO;
-            else if (frota->total >= frota->capacidade)   /* nao pode exceder CAPACIDADE_MAX */
-                resultado = FROTA_ERRO_CAPACIDADE;
-            else
-                frota->lista[frota->total++] = nova;
-        }
-    }
-
-    fclose(f);
-    return resultado;
-}
-
 void contarEstados(const Frota *frota, int *disponiveis, int *alugadas, int *manutencao)
 {
     int d = 0, a = 0, m = 0;
