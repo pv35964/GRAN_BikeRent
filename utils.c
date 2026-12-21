@@ -39,6 +39,46 @@ int lerLinha(char *destino, int tamanho)
     return 1;
 }
 
+ResultadoLeitura lerInteiro(int min, int max, int *valor)
+{
+    char linha[TAM_LINHA] = "";
+    char *fim = NULL;
+
+    if (valor == NULL)
+        return LER_INVALIDO;
+    if (!lerLinha(linha, TAM_LINHA))
+        return LER_FIM;
+
+    /* strtol: 'fim' aponta para o 1.o caracter nao convertido */
+    long n = strtol(linha, &fim, 10);
+    if (fim == linha || *fim != '\0' || n < min || n > max)
+        return LER_INVALIDO;
+
+    *valor = (int)n;
+    return LER_OK;
+}
+
+int linhaEhCabecalho(const char *linha)
+{
+    if (linha == NULL)
+        return 0;
+
+    /* Saltar separadores no inicio da linha (strchr com '\0' devolve != NULL, dai a 1.a condicao) */
+    while (*linha != '\0' && strchr(SEPARADORES, *linha) != NULL)
+        linha++;
+    return *linha == '<';
+}
+
+void formatarDataHora(time_t t, char *destino, size_t tamanho)
+{
+    if (destino == NULL || tamanho == 0)
+        return;
+
+    struct tm *info = localtime(&t);
+    if (info == NULL || strftime(destino, tamanho, FORMATO_DATA_HORA, info) == 0)
+        destino[0] = '\0';
+}
+
 void pausar(void)
 {
     char buffer[TAM_LINHA] = "";

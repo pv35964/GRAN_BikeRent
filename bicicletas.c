@@ -3,6 +3,7 @@
 #include <string.h>
 #include <limits.h>
 #include "bicicletas.h"
+#include "utils.h"
 
 /* Nomes dos tipos, na mesma ordem do enum TipoBicicleta */
 static const char *NOMES_TIPOS[NUM_TIPOS] = {"BTT", "ESTRADA", "ELETRICA", "INFANTIL"};
@@ -131,7 +132,7 @@ int contarDisponiveisPorTipo(const Frota *frota, TipoBicicleta tipo)
 typedef enum
 {
     LINHA_OK = 0,
-    LINHA_VAZIA,      /* linha em branco: ignorar        */
+    LINHA_VAZIA,      /* linha em branco ou cabecalho: ignorar */
     LINHA_INVALIDA    /* campos em falta ou valores maus */
 } ResultadoLinha;
 
@@ -139,6 +140,10 @@ typedef enum
    Nota: strtok altera a linha recebida. */
 static ResultadoLinha interpretarLinhaFrota(char *linha, Bicicleta *b)
 {
+    /* O ficheiro pode ter uma linha de cabecalho ("<id> <tipo> <estado>"): ignorar */
+    if (linhaEhCabecalho(linha))
+        return LINHA_VAZIA;
+
     char *campoId = strtok(linha, SEPARADORES);
     if (campoId == NULL)
         return LINHA_VAZIA;
@@ -172,6 +177,48 @@ static ResultadoLinha interpretarLinhaFrota(char *linha, Bicicleta *b)
     /* O ficheiro de instalacao nao indica o motivo: se estiver em manutencao fica "outro" */
     b->motivo = (estado == ESTADO_MANUTENCAO) ? MOTIVO_OUTRO : MOTIVO_NENHUM;
     return LINHA_OK;
+}
+
+ResultadoFrota carregarFrotaTxt(Frota *frota, const char *nomeFicheiro, int *ignoradas)
+{
+    if (frota == NULL || nomeFicheiro == NULL)
+        return FROTA_ERRO_FICHEIRO;
+
+    FILE *f = fopen(nomeFicheiro, "r");
+    if (f == NULL)
+        return FROTA_ERRO_FICHEIRO;
+
+    ResultadoFrota resultado = FROTA_OK;
+    char linha[TAM_LINHA_FICHEIRO] = "";
+    frota->total = 0;
+    if (ignoradas != NULL)
+        *ignoradas = 0;
+
+    /* Ler linha a linha; fgets devolve NULL no fim do ficheiro */
+    while (resultado == FROTA_OK && fgets(linha, TAM_LINHA_FICHEIRO, f) != NULL)
+    {
+        Bicicleta nova = {0, TIPO_BTT, ESTADO_DISPONIVEL, MOTIVO_NENHUM};
+        ResultadoLinha rl = interpretarLinhaFrota(linha, &nova);
+
+        if (rl == LINHA_INVALIDA)
+            resultado = FROTA_ERRO_FORMATO;
+        else if (rl == LINHA_OK)
+        {
+            if (procurarBicicleta(frota, nova.id) != NULL)
+                resultado = FROTA_ERRO_ID_REPETIDO;
+            else if (frota->total >= frota->capacidade)
+            {
+                /* Nao pode exceder CAPACIDADE_MAX: esta bicicleta fica de fora, mas contamos */
+                if (ignoradas != NULL)
+                    (*ignoradas)++;
+            }
+            else
+                frota->lista[frota->total++] = nova;
+        }
+    }
+
+    fclose(f);
+    return resultado;
 }
 
 ResultadoFrota carregarFrotaTxt(Frota *frota, const char *nomeFicheiro)

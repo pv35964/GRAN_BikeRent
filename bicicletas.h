@@ -39,7 +39,6 @@ typedef enum
     FROTA_ERRO_FICHEIRO,    /* nao foi possivel abrir o ficheiro          */
     FROTA_ERRO_FORMATO,     /* linha invalida (tipo/estado/id)            */
     FROTA_ERRO_ID_REPETIDO, /* dois registos com o mesmo id               */
-    FROTA_ERRO_CAPACIDADE   /* mais bicicletas do que CAPACIDADE_MAX      */
 } ResultadoFrota;
 
 /* Cria uma frota vazia com espaco para 'capacidade' bicicletas.
@@ -49,8 +48,10 @@ Frota *criarFrota(int capacidade);
 /* Liberta toda a memoria da frota. */
 void libertarFrota(Frota *frota);
 
-/* Le o ficheiro de texto de instalacao e preenche a frota. */
-ResultadoFrota carregarFrotaTxt(Frota *frota, const char *nomeFicheiro);
+/* Le o ficheiro de texto de instalacao e preenche a frota.
+   Carrega no maximo 'capacidade' bicicletas; as restantes (validas) sao ignoradas e o seu numero
+   e devolvido em *ignoradas (pode ser NULL). */
+ResultadoFrota carregarFrotaTxt(Frota *frota, const char *nomeFicheiro, int *ignoradas);
 
 /* Conta quantas bicicletas ha em cada estado. */
 void contarEstados(const Frota *frota, int *disponiveis, int *alugadas, int *manutencao);
