@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 #include "config.h"
 #include "bicicletas.h"
 #include "tarifario.h"
@@ -7,10 +8,11 @@
 #include "persistencia.h"
 #include "utils.h"
 #include "menu.h"
+#include "menu_listagens.h"
 
 /* Instalacao (1.a utilizacao): le os ficheiros de texto iniciais.
    Devolve 1 se correu bem, 0 se houve erro (ja mostrado ao utilizador). */
-static int instalar(Frota *frota, Tarifario *tarifario)
+static int instalar(Frota *frota, Tarifario *tarifario, Alugueres *alugueres)
 {
     int ignoradas = 0;
     ResultadoFrota rf = carregarFrotaTxt(frota, FICHEIRO_BICICLETAS_TXT, &ignoradas);
@@ -27,20 +29,35 @@ static int instalar(Frota *frota, Tarifario *tarifario)
         return 0;
     }
 
-    /* Avisar que o ficheiro tinha mais bicicletas do que o negocio consegue gerir */
-    if (ignoradas > 0)
-    {
-        printf("Aviso: '%s' tem mais bicicletas do que a capacidade maxima (%d).\n",
-               FICHEIRO_BICICLETAS_TXT, CAPACIDADE_MAX);
-        printf("Foram carregadas as primeiras %d; %d ficaram de fora.\n", frota->total, ignoradas);
-        pausar();
-    }
-
     ResultadoTarifario rt = carregarTarifarioTxt(tarifario, FICHEIRO_TARIFARIO_TXT);
     if (rt != TARIFARIO_OK)
     {
         printf("Erro ao ler o tarifario '%s' (codigo %d).\n", FICHEIRO_TARIFARIO_TXT, (int)rt);
         return 0;
+    }
+
+    /* As bicicletas que o ficheiro indica como alugadas ficam com um aluguer em curso,
+       para poderem ser devolvidas ou canceladas normalmente */
+    int criados = criarAlugueresIniciais(frota, alugueres, time(NULL));
+    if (criados < 0)
+    {
+        printf("Erro: sem memoria ao criar os alugueres iniciais.\n");
+        return 0;
+    }
+
+    /* Informar o utilizador do que aconteceu na instalacao */
+    if (ignoradas > 0 || criados > 0)
+    {
+        if (ignoradas > 0)
+        {
+            printf("Aviso: '%s' tem mais bicicletas do que a capacidade maxima (%d).\n",
+                   FICHEIRO_BICICLETAS_TXT, CAPACIDADE_MAX);
+            printf("Foram carregadas as primeiras %d; %d ficaram de fora.\n", frota->total, ignoradas);
+        }
+        if (criados > 0)
+            printf("Foram criados %d alugueres em curso (bicicletas alugadas no ficheiro de instalacao).\n",
+                   criados);
+        pausar();
     }
     return 1;
 }
@@ -77,7 +94,7 @@ int main(void)
     }
     else
     {
-        arranqueOk = instalar(frota, &tarifario);
+        arranqueOk = instalar(frota, &tarifario, alugueres);
     }
 
     if (!arranqueOk)
@@ -96,6 +113,10 @@ int main(void)
         case OPCAO_LISTAR_BICICLETAS: menuListarBicicletas(frota, &tarifario); break;
         case OPCAO_LEVANTAMENTO:      menuLevantamento(frota, alugueres); break;
         case OPCAO_DEVOLUCAO:         menuDevolucao(frota, alugueres, &tarifario); break;
+        case OPCAO_CONSULTAR_ALUGUER: menuConsultarAluguer(frota, alugueres); break;
+        case OPCAO_CANCELAR_ALUGUER:  menuCancelarAluguer(frota, alugueres); break;
+        case OPCAO_MANUTENCAO:        menuManutencao(frota); break;
+        case OPCAO_LISTAGENS:         menuListagens(frota, alugueres); break;
         case OPCAO_GRAVAR:            menuGravarDados(frota, &tarifario, alugueres); break;
         default: break;
         }

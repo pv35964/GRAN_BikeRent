@@ -41,9 +41,21 @@ Aluguer *procurarAluguer(const Alugueres *alugueres, int numero)
     return NULL;
 }
 
+const char *estadoAluguerParaTexto(char estado)
+{
+    switch (estado)
+    {
+    case ALUGUER_EM_CURSO:  return "Em curso";
+    case ALUGUER_TERMINADO: return "Terminado";
+    case ALUGUER_CANCELADO: return "Cancelado";
+    default:                return "Desconhecido";
+    }
+}
+
 /* Garante espaco para mais um aluguer; devolve 1 se ok, 0 se falhar. */
 static int garantirEspaco(Alugueres *alugueres)
 {
+    /* Ainda ha espaco: nada a fazer */
     if (alugueres->total < alugueres->capacidade)
         return 1;
 
@@ -58,6 +70,26 @@ static int garantirEspaco(Alugueres *alugueres)
     return 1;
 }
 
+/* Acrescenta um aluguer em curso ao fim do vetor e devolve-o (NULL se faltar memoria).
+   O numero e sequencial: ultimo + 1. */
+static Aluguer *acrescentarAluguer(Alugueres *alugueres, int idBicicleta, TipoBicicleta tipo, time_t agora)
+{
+    if (!garantirEspaco(alugueres))
+        return NULL;
+
+    Aluguer *a = &alugueres->lista[alugueres->total];
+    a->numero = (alugueres->total == 0) ? 1 : alugueres->lista[alugueres->total - 1].numero + 1;
+    a->idBicicleta = idBicicleta;
+    a->tipo = tipo;
+    a->estado = ALUGUER_EM_CURSO;
+    a->inicio = agora;
+    a->fim = 0;
+    a->horasFaturadas = 0;
+    a->valor = 0.0;
+    alugueres->total++;
+    return a;
+}
+
 ResultadoLevantamento registarLevantamento(Frota *frota, Alugueres *alugueres,
                                            TipoBicicleta tipo, time_t agora, Aluguer **novo)
 {
@@ -69,20 +101,9 @@ ResultadoLevantamento registarLevantamento(Frota *frota, Alugueres *alugueres,
     if (bicicleta == NULL)
         return LEVANTAMENTO_SEM_DISPONIVEL;
 
-    if (!garantirEspaco(alugueres))
+    Aluguer *a = acrescentarAluguer(alugueres, bicicleta->id, tipo, agora);
+    if (a == NULL)
         return LEVANTAMENTO_ERRO_MEMORIA;
-
-    /* Preencher o novo aluguer. O numero e sequencial: ultimo + 1 */
-    Aluguer *a = &alugueres->lista[alugueres->total];
-    a->numero = (alugueres->total == 0) ? 1 : alugueres->lista[alugueres->total - 1].numero + 1;
-    a->idBicicleta = bicicleta->id;
-    a->tipo = tipo;
-    a->estado = ALUGUER_EM_CURSO;
-    a->inicio = agora;
-    a->fim = 0;
-    a->horasFaturadas = 0;
-    a->valor = 0.0;
-    alugueres->total++;
 
     bicicleta->estado = ESTADO_ALUGADA;
 
@@ -100,6 +121,7 @@ ResultadoDevolucao registarDevolucao(Frota *frota, Alugueres *alugueres, const T
     Aluguer *a = procurarAluguer(alugueres, numero);
     if (a == NULL)
         return DEVOLUCAO_NAO_EXISTE;
+    /* So se devolvem alugueres que ainda estejam em curso */
     if (a->estado != ALUGUER_EM_CURSO)
         return DEVOLUCAO_JA_TERMINADO;
 
@@ -118,6 +140,58 @@ ResultadoDevolucao registarDevolucao(Frota *frota, Alugueres *alugueres, const T
     if (terminado != NULL)
         *terminado = a;
     return DEVOLUCAO_OK;
+}
+
+ResultadoCancelamento registarCancelamento(Frota *frota, Alugueres *alugueres, int numero,
+                                           Aluguer **cancelado)
+{
+    if (frota == NULL || alugueres == NULL)
+        return CANCELAMENTO_ERRO_PARAMETROS;
+
+    Aluguer *a = procurarAluguer(alugueres, numero);
+    if (a == NULL)
+        return CANCELAMENTO_NAO_EXISTE;
+    /* Um aluguer ja devolvido (pago) ou ja cancelado nao pode ser cancelado */
+    if (a->estado != ALUGUER_EM_CURSO)
+        return CANCELAMENTO_NAO_EM_CURSO;
+
+    Bicicleta *bicicleta = procurarBicicleta(frota, a->idBicicleta);
+    if (bicicleta == NULL)
+        return CANCELAMENTO_ERRO_PARAMETROS;
+
+    /* Cancelado: nao ha horas nem valor a pagar */
+    a->estado = ALUGUER_CANCELADO;
+    a->horasFaturadas = 0;
+    a->valor = 0.0;
+
+    /* A bicicleta volta a ficar disponivel (so se ainda estiver marcada como alugada) */
+    if (bicicleta->estado == ESTADO_ALUGADA)
+        bicicleta->estado = ESTADO_DISPONIVEL;
+
+    if (cancelado != NULL)
+        *cancelado = a;
+    return CANCELAMENTO_OK;
+}
+
+int criarAlugueresIniciais(const Frota *frota, Alugueres *alugueres, time_t agora)
+{
+    int criados = 0;
+
+    if (frota == NULL || alugueres == NULL)
+        return -1;
+
+    /* Para cada bicicleta alugada no ficheiro de instalacao, criar o aluguer correspondente */
+    for (int i = 0; i < frota->total; i++)
+    {
+        const Bicicleta *b = &frota->lista[i];
+        if (b->estado == ESTADO_ALUGADA)
+        {
+            if (acrescentarAluguer(alugueres, b->id, b->tipo, agora) == NULL)
+                return -1;
+            criados++;
+        }
+    }
+    return criados;
 }
 
 int aluguerValido(const Aluguer *a)

@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include "utils.h"
 #include "config.h"
 
@@ -33,6 +34,7 @@ int lerLinha(char *destino, int tamanho)
     else
     {
         int c = 0;
+        /* Descartar os caracteres que sobraram ate ao fim da linha */
         while ((c = getchar()) != '\n' && c != EOF)
             ;
     }
@@ -58,6 +60,16 @@ ResultadoLeitura lerInteiro(int min, int max, int *valor)
     return LER_OK;
 }
 
+int lerConfirmacao(const char *pergunta)
+{
+    char linha[TAM_LINHA] = "";
+
+    printf("%s (s/n): ", (pergunta != NULL) ? pergunta : "Confirma?");
+    if (!lerLinha(linha, TAM_LINHA))
+        return 0;   /* sem resposta: considerar "nao" */
+    return linha[0] == 's' || linha[0] == 'S';
+}
+
 int linhaEhCabecalho(const char *linha)
 {
     if (linha == NULL)
@@ -67,6 +79,33 @@ int linhaEhCabecalho(const char *linha)
     while (*linha != '\0' && strchr(SEPARADORES, *linha) != NULL)
         linha++;
     return *linha == '<';
+}
+
+int textoIgualSemCase(const char *a, const char *b)
+{
+    if (a == NULL || b == NULL)
+        return 0;
+
+    /* Comparar caracter a caracter, convertendo para minusculas */
+    while (*a != '\0' && *b != '\0')
+    {
+        if (tolower((unsigned char)*a) != tolower((unsigned char)*b))
+            return 0;
+        a++;
+        b++;
+    }
+    return *a == *b;   /* iguais so se ambos chegaram ao fim */
+}
+
+void escreverLinha(FILE *destino, char c, int largura)
+{
+    if (destino == NULL)
+        return;
+
+    /* Repetir o caracter 'largura' vezes */
+    for (int i = 0; i < largura; i++)
+        fputc(c, destino);
+    fputc('\n', destino);
 }
 
 void formatarDataHora(time_t t, char *destino, size_t tamanho)

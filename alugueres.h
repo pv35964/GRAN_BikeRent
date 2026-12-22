@@ -1,5 +1,5 @@
-#ifndef ALUGUERES_H_INCLUDED
-#define ALUGUERES_H_INCLUDED
+#ifndef ALUGUERES_H
+#define ALUGUERES_H
 
 #include <time.h>
 #include "bicicletas.h"
@@ -50,6 +50,15 @@ typedef enum
     DEVOLUCAO_ERRO_PARAMETROS      /* ponteiros NULL ou dados inconsistentes   */
 } ResultadoDevolucao;
 
+/* Resultados do cancelamento */
+typedef enum
+{
+    CANCELAMENTO_OK = 0,
+    CANCELAMENTO_NAO_EXISTE,       /* nao ha aluguer com esse numero           */
+    CANCELAMENTO_NAO_EM_CURSO,     /* so se cancelam alugueres em curso        */
+    CANCELAMENTO_ERRO_PARAMETROS   /* ponteiros NULL ou dados inconsistentes   */
+} ResultadoCancelamento;
+
 /* Cria o vetor de alugueres vazio. Devolve NULL se falhar. */
 Alugueres *criarAlugueres(void);
 
@@ -68,8 +77,20 @@ ResultadoLevantamento registarLevantamento(Frota *frota, Alugueres *alugueres,
 ResultadoDevolucao registarDevolucao(Frota *frota, Alugueres *alugueres, const Tarifario *tarifario,
                                      int numero, time_t agora, Aluguer **terminado);
 
+/* Cancela um aluguer em curso (registado por engano): nao ha valor a pagar
+   e a bicicleta volta a ficar disponivel. */
+ResultadoCancelamento registarCancelamento(Frota *frota, Alugueres *alugueres, int numero,
+                                           Aluguer **cancelado);
+
+/* Na instalacao, cria um aluguer em curso (iniciado em 'agora') para cada bicicleta que o
+   ficheiro de instalacao indica como alugada. Devolve quantos criou, ou -1 se faltar memoria. */
+int criarAlugueresIniciais(const Frota *frota, Alugueres *alugueres, time_t agora);
+
 /* Devolve 1 se todos os campos do aluguer tiverem valores validos, 0 caso contrario. */
 int aluguerValido(const Aluguer *aluguer);
+
+/* Texto legivel do estado de um aluguer ('C' -> "Em curso", ...). */
+const char *estadoAluguerParaTexto(char estado);
 
 /* Horas a faturar entre dois instantes, arredondadas por excesso (minimo MIN_HORAS_FATURADAS). */
 int calcularHorasFaturadas(time_t inicio, time_t fim);

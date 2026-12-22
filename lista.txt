@@ -1,0 +1,47 @@
+
+ LISTAGEM DE BICICLETAS
+
+ ID    TIPO       ESTADO       MOTIVO  
+----------------------------------------------
+ 1     BTT        Disponivel   -       
+ 2     BTT        Disponivel   -       
+ 3     INFANTIL   Manutencao   Outro   
+ 4     INFANTIL   Alugada      -       
+ 5     INFANTIL   Disponivel   -       
+ 6     BTT        Disponivel   -       
+ 7     BTT        Disponivel   -       
+ 8     INFANTIL   Alugada      -       
+ 9     ESTRADA    Disponivel   -       
+ 10    ELETRICA   Disponivel   -       
+ 11    ELETRICA   Manutencao   Outro   
+ 12    BTT        Alugada      -       
+ 13    BTT        Alugada      -       
+ 14    ELETRICA   Disponivel   -       
+ 15    ESTRADA    Manutencao   Outro   
+ 16    ELETRICA   Disponivel   -       
+ 17    ELETRICA   Disponivel   -       
+ 18    INFANTIL   Disponivel   -       
+ 19    INFANTIL   Manutencao   Outro   
+ 20    INFANTIL   Alugada      -       
+ 21    INFANTIL   Disponivel   -       
+ 22    ELETRICA   Manutencao   Outro   
+ 23    INFANTIL   Alugada      -       
+ 24    BTT        Alugada      -       
+ 25    ESTRADA    Manutencao   Outro   
+ 26    BTT        Alugada      -       
+ 27    INFANTIL   Disponivel   -       
+ 28    INFANTIL   Disponivel   -       
+ 29    BTT        Alugada      -       
+ 30    INFANTIL   Alugada      -       
+ 31    ELETRICA   Alugada      -       
+ 32    ELETRICA   Alugada      -       
+ 33    INFANTIL   Manutencao   Outro   
+ 34    INFANTIL   Disponivel   -       
+ 35    ELETRICA   Manutencao   Outro   
+ 36    BTT        Disponivel   -       
+ 37    INFANTIL   Manutencao   Outro   
+ 38    INFANTIL   Disponivel   -       
+ 39    ESTRADA    Disponivel   -       
+ 40    INFANTIL   Disponivel   -       
+----------------------------------------------
+ Total: 40 | Disponiveis: 19 | Alugadas: 12 | Manutencao: 9

@@ -57,6 +57,17 @@ const char *estadoParaTexto(char estado)
     }
 }
 
+const char *motivoParaTexto(char motivo)
+{
+    switch (motivo)
+    {
+    case MOTIVO_AVARIA:  return "Avaria";
+    case MOTIVO_REVISAO: return "Revisao";
+    case MOTIVO_OUTRO:   return "Outro";
+    default:             return "-";
+    }
+}
+
 Frota *criarFrota(int capacidade)
 {
     if (capacidade <= 0)
@@ -242,4 +253,44 @@ void contarEstados(const Frota *frota, int *disponiveis, int *alugadas, int *man
     if (disponiveis != NULL) *disponiveis = d;
     if (alugadas != NULL)    *alugadas = a;
     if (manutencao != NULL)  *manutencao = m;
+}
+
+ResultadoManutencao marcarManutencao(Frota *frota, int id, char motivo)
+{
+    if (frota == NULL)
+        return MANUTENCAO_ERRO_PARAMETROS;
+
+    /* O motivo tem de ser um dos tres valores permitidos */
+    if (motivo != MOTIVO_AVARIA && motivo != MOTIVO_REVISAO && motivo != MOTIVO_OUTRO)
+        return MANUTENCAO_MOTIVO_INVALIDO;
+
+    Bicicleta *b = procurarBicicleta(frota, id);
+    if (b == NULL)
+        return MANUTENCAO_NAO_EXISTE;
+
+    /* So se pode marcar uma bicicleta que esteja disponivel (nao alugada nem ja em manutencao) */
+    if (b->estado != ESTADO_DISPONIVEL)
+        return MANUTENCAO_ESTADO_INVALIDO;
+
+    b->estado = ESTADO_MANUTENCAO;
+    b->motivo = motivo;
+    return MANUTENCAO_OK;
+}
+
+ResultadoManutencao reverterManutencao(Frota *frota, int id)
+{
+    if (frota == NULL)
+        return MANUTENCAO_ERRO_PARAMETROS;
+
+    Bicicleta *b = procurarBicicleta(frota, id);
+    if (b == NULL)
+        return MANUTENCAO_NAO_EXISTE;
+
+    /* So se reverte uma bicicleta que esteja em manutencao */
+    if (b->estado != ESTADO_MANUTENCAO)
+        return MANUTENCAO_ESTADO_INVALIDO;
+
+    b->estado = ESTADO_DISPONIVEL;
+    b->motivo = MOTIVO_NENHUM;
+    return MANUTENCAO_OK;
 }

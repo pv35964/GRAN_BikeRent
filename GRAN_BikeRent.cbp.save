@@ -40,6 +40,18 @@
 		</Unit>
 		<Unit filename="bicicletas.h" />
 		<Unit filename="config.h" />
+		<Unit filename="datas.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="datas.h" />
+		<Unit filename="estatisticas.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="estatisticas.h" />
+		<Unit filename="listagens.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="listagens.h" />
 		<Unit filename="main.c">
 			<Option compilerVar="CC" />
 		</Unit>
@@ -47,6 +59,10 @@
 			<Option compilerVar="CC" />
 		</Unit>
 		<Unit filename="menu.h" />
+		<Unit filename="menu_listagens.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="menu_listagens.h" />
 		<Unit filename="persistencia.c">
 			<Option compilerVar="CC" />
 		</Unit>

@@ -1,5 +1,5 @@
-#ifndef PERSISTENCIA_H_INCLUDED
-#define PERSISTENCIA_H_INCLUDED
+#ifndef PERSISTENCIA_H
+#define PERSISTENCIA_H
 
 #include "bicicletas.h"
 #include "tarifario.h"
