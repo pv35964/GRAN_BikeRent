@@ -98,6 +98,7 @@ void mostrarTipoMaisAlugado(const Frota *frota, const Alugueres *alugueres)
     if (!pedirIntervaloDatas(&primeiro, &ultimo))
         return;
 
+    /* Tal como na faturacao, o ultimo dia entra por inteiro */
     contarAlugueresPorTipo(alugueres, primeiro, inicioDoDiaSeguinte(ultimo), contagem);
     escreverTipoMaisAlugado(stdout, primeiro, ultimo, contagem);
 
@@ -153,6 +154,7 @@ void menuListagens(const Frota *frota, const Alugueres *alugueres)
         printf(" Opcao: ");
 
         ResultadoLeitura r = lerInteiro(LISTAGEM_VOLTAR, LISTAGEM_DURACAO, &opcao);
+        /* Fim da entrada ou opcao 0: voltar ao menu principal */
         if (r == LER_FIM || (r == LER_OK && opcao == LISTAGEM_VOLTAR))
             return;
 

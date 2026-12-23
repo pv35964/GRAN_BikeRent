@@ -4,6 +4,8 @@
 #include "config.h"
 #include "utils.h"
 
+/* Tem de haver exatamente 2 barras (dd/mm/aaaa).
+   Contamos antes porque o strtok ignora barras a mais no fim */
 int converterData(const char *texto, time_t *inicioDoDia)
 {
     int campos[CAMPOS_DATA] = {0};   /* campos[0] = dia, campos[1] = mes, campos[2] = ano */
@@ -26,7 +28,7 @@ int converterData(const char *texto, time_t *inicioDoDia)
     if (barras != CAMPOS_DATA - 1)
         return 0;
 
-    /* Separar e converter os tres campos; cada um so pode ter algarismos */
+    /* Separar e converter os três campos; cada um so pode ter algarismos */
     char *parte = strtok(copia, SEPARADOR_DATA);
     for (int i = 0; i < CAMPOS_DATA; i++)
     {
@@ -47,13 +49,13 @@ int converterData(const char *texto, time_t *inicioDoDia)
     t.tm_mday = dia;
     t.tm_mon = mes - MES_MIN;
     t.tm_year = ano - ANO_BASE_TM;
-    t.tm_isdst = -1;   /* deixar o sistema decidir se ha hora de verao */
+    t.tm_isdst = -1;   /* deixar o sistema decidir se ha hora de verão */
 
     time_t resultado = mktime(&t);
     if (resultado == (time_t)-1)
         return 0;
 
-    /* mktime corrige datas impossiveis (31/02 passa a 03/03): se algum campo mudou, a data era invalida */
+    /* mktime corrige datas impossíveis (31/02 passa a 03/03): se algum campo mudou, a data era invalida */
     if (t.tm_mday != dia || t.tm_mon != mes - MES_MIN || t.tm_year != ano - ANO_BASE_TM)
         return 0;
 
@@ -106,7 +108,8 @@ time_t inicioDoDiaSeguinte(time_t t)
     if (info == NULL)
         return t;
 
-    /* Copiar (localtime usa memoria partilhada), avancar um dia e voltar a meia-noite */
+    /* Copiar (localtime usa memoria partilhada), avançar um dia e voltar a meia-noite.
+       Não se soma 86400 s porque nos dias de mudança de hora há 23 ou 25 horas */
     struct tm seguinte = *info;
     seguinte.tm_mday += 1;
     seguinte.tm_hour = 0;

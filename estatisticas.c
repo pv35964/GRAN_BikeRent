@@ -10,7 +10,8 @@ double totalFaturado(const Alugueres *alugueres, time_t inicio, time_t fimExclus
 
     if (alugueres != NULL)
     {
-        /* Somar os alugueres terminados cuja devolucao (pagamento) esta no intervalo */
+        /* Somar os alugueres terminados cuja devolução (pagamento) está no intervalo.
+           A faturacao conta pelo fim; as listagens contam pelo inicio */
         for (int i = 0; i < alugueres->total; i++)
         {
             const Aluguer *a = &alugueres->lista[i];
@@ -88,6 +89,8 @@ void calcularDuracoes(const Alugueres *alugueres, ResumoDuracao porTipo[NUM_TIPO
         const Aluguer *a = &alugueres->lista[i];
         if (a->estado == ALUGUER_TERMINADO)
         {
+            /* Duracao real (fim - inicio) e nao as horas faturadas,
+               que estao arredondadas por excesso */
             double minutos = difftime(a->fim, a->inicio) / SEGUNDOS_POR_MINUTO;
             porTipo[a->tipo].quantidade++;
             porTipo[a->tipo].minutos += minutos;

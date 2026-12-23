@@ -202,6 +202,7 @@ void escreverLinhaDuracao(FILE *destino, const char *nome, const ResumoDuracao *
 {
     if (r->quantidade == 0)
         fprintf(destino, " %-10s : sem alugueres terminados\n", nome);
+    /* A media calcula-se aqui: soma dos minutos a dividir pelo numero de alugueres */
     else
         fprintf(destino, " %-10s : %.1f min  (%d aluguer(es))\n", nome, r->minutos / r->quantidade,
                 r->quantidade);
@@ -268,6 +269,7 @@ FILE *pedirFicheiroListagem(char *nomeFinal, size_t tamanho)
     size_t tamanhoNome = strlen(linha);
     int temExtensao = terminaEmTxt(linha);
     size_t tamanhoFinal = tamanhoNome + (temExtensao ? 0 : strlen(EXTENSAO_LISTAGEM));
+    /* >= para sobrar espaco para o '\0' */
     if (tamanhoFinal >= tamanho)
     {
         printf(" Nome demasiado longo.\n");
