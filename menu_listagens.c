@@ -17,7 +17,7 @@
 #define LISTAGEM_DURACAO      5
 
 /* Cabecalho comum aos ecras deste submenu */
-static void mostrarTitulo(const Frota *frota, const char *titulo)
+void mostrarTitulo(const Frota *frota, const char *titulo)
 {
     limparEcra();
     mostrarCabecalho(frota);
@@ -25,7 +25,7 @@ static void mostrarTitulo(const Frota *frota, const char *titulo)
 }
 
 /* Funcionalidade 11: alugueres de um dia */
-static void listarAlugueresDoDia(const Frota *frota, const Alugueres *alugueres)
+void listarAlugueresDoDia(const Frota *frota, const Alugueres *alugueres)
 {
     time_t dia = 0;
     char nome[TAM_NOME_FICHEIRO] = "";
@@ -47,7 +47,7 @@ static void listarAlugueresDoDia(const Frota *frota, const Alugueres *alugueres)
 }
 
 /* Funcionalidade 12: alugueres ainda em curso */
-static void listarAlugueresEmCurso(const Frota *frota, const Alugueres *alugueres)
+void listarAlugueresEmCurso(const Frota *frota, const Alugueres *alugueres)
 {
     char nome[TAM_NOME_FICHEIRO] = "";
 
@@ -64,7 +64,7 @@ static void listarAlugueresEmCurso(const Frota *frota, const Alugueres *aluguere
 }
 
 /* Funcionalidade 13: valor total faturado entre duas datas */
-static void mostrarFaturacao(const Frota *frota, const Alugueres *alugueres)
+void mostrarFaturacao(const Frota *frota, const Alugueres *alugueres)
 {
     time_t primeiro = 0, ultimo = 0;
     int quantidade = 0;
@@ -88,7 +88,7 @@ static void mostrarFaturacao(const Frota *frota, const Alugueres *alugueres)
 }
 
 /* Funcionalidade 14: tipo de bicicleta mais alugado num intervalo de datas */
-static void mostrarTipoMaisAlugado(const Frota *frota, const Alugueres *alugueres)
+void mostrarTipoMaisAlugado(const Frota *frota, const Alugueres *alugueres)
 {
     time_t primeiro = 0, ultimo = 0;
     int contagem[NUM_TIPOS] = {0};
@@ -111,7 +111,7 @@ static void mostrarTipoMaisAlugado(const Frota *frota, const Alugueres *aluguere
 }
 
 /* Funcionalidade 15: duracao media dos alugueres terminados (geral e por tipo) */
-static void mostrarDuracaoMedia(const Frota *frota, const Alugueres *alugueres)
+void mostrarDuracaoMedia(const Frota *frota, const Alugueres *alugueres)
 {
     ResumoDuracao porTipo[NUM_TIPOS];
     ResumoDuracao geral = {0, 0.0};

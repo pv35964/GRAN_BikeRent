@@ -35,7 +35,7 @@ int existemDadosGravados(void)
 /* ---------------------------------------------------------------- gravar */
 
 /* Grava um vetor precedido do seu numero de elementos */
-static ResultadoPersistencia gravarVetor(const char *nome, int total, const void *dados, size_t tamanhoItem)
+ResultadoPersistencia gravarVetor(const char *nome, int total, const void *dados, size_t tamanhoItem)
 {
     FILE *f = fopen(nome, "wb");
     if (f == NULL)
@@ -78,7 +78,7 @@ ResultadoPersistencia gravarDados(const Frota *frota, const Tarifario *tarifario
 /* --------------------------------------------------------------- carregar */
 
 /* Tamanho do ficheiro em bytes, ou -1 se falhar. Deixa o ficheiro no inicio. */
-static long tamanhoDoFicheiro(FILE *f)
+long tamanhoDoFicheiro(FILE *f)
 {
     if (fseek(f, 0, SEEK_END) != 0)
         return -1;
@@ -90,7 +90,7 @@ static long tamanhoDoFicheiro(FILE *f)
 
 /* Abre o ficheiro, le o numero de elementos e confirma que o tamanho do ficheiro bate certo
    com esse numero. Devolve o ficheiro aberto (posicionado nos dados) ou NULL. */
-static FILE *abrirVetor(const char *nome, size_t tamanhoItem, int *total, ResultadoPersistencia *erro)
+FILE *abrirVetor(const char *nome, size_t tamanhoItem, int *total, ResultadoPersistencia *erro)
 {
     FILE *f = fopen(nome, "rb");
     if (f == NULL)
@@ -117,7 +117,7 @@ static FILE *abrirVetor(const char *nome, size_t tamanhoItem, int *total, Result
     return f;
 }
 
-static ResultadoPersistencia carregarFrotaBin(Frota *frota)
+ResultadoPersistencia carregarFrotaBin(Frota *frota)
 {
     int total = 0;
     ResultadoPersistencia erro = PERSIST_OK;
@@ -155,7 +155,7 @@ static ResultadoPersistencia carregarFrotaBin(Frota *frota)
     return PERSIST_OK;
 }
 
-static ResultadoPersistencia carregarTarifarioBin(Tarifario *tarifario)
+ResultadoPersistencia carregarTarifarioBin(Tarifario *tarifario)
 {
     FILE *f = fopen(FICHEIRO_TARIFARIO_BIN, "rb");
     if (f == NULL)
@@ -178,7 +178,7 @@ static ResultadoPersistencia carregarTarifarioBin(Tarifario *tarifario)
     return PERSIST_OK;
 }
 
-static ResultadoPersistencia carregarAlugueresBin(Alugueres *alugueres, const Frota *frota)
+ResultadoPersistencia carregarAlugueresBin(Alugueres *alugueres, const Frota *frota)
 {
     int total = 0;
     ResultadoPersistencia erro = PERSIST_OK;

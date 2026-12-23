@@ -6,23 +6,44 @@
 
 int converterData(const char *texto, time_t *inicioDoDia)
 {
-    int dia = 0, mes = 0, ano = 0;
-    char resto = ' ';
+    int campos[CAMPOS_DATA] = {0};   /* campos[0] = dia, campos[1] = mes, campos[2] = ano */
+    char copia[TAM_LINHA] = "";
+    int barras = 0;
 
     /* Validar parametros recebidos */
-    if (texto == NULL || inicioDoDia == NULL)
+    if (texto == NULL || inicioDoDia == NULL || strlen(texto) >= TAM_LINHA)
         return 0;
 
-    /* Tem de haver exatamente 3 numeros; se o sscanf ler um 4.o item, ha lixo no fim do texto */
-    if (sscanf(texto, "%d/%d/%d %c", &dia, &mes, &ano, &resto) != CAMPOS_DATA)
+    /* strtok altera o texto: trabalhar sobre uma copia */
+    strcpy(copia, texto);
+
+    /* Tem de haver exatamente 2 barras (dd/mm/aaaa) */
+    for (int i = 0; copia[i] != '\0'; i++)
+    {
+        if (copia[i] == SEPARADOR_DATA[0])
+            barras++;
+    }
+    if (barras != CAMPOS_DATA - 1)
         return 0;
+
+    /* Separar e converter os tres campos; cada um so pode ter algarismos */
+    char *parte = strtok(copia, SEPARADOR_DATA);
+    for (int i = 0; i < CAMPOS_DATA; i++)
+    {
+        if (parte == NULL || !textoParaInteiro(parte, &campos[i]))
+            return 0;
+        parte = strtok(NULL, SEPARADOR_DATA);
+    }
+    if (parte != NULL)
+        return 0;   /* sobrou texto depois do ano */
+
+    int dia = campos[0], mes = campos[1], ano = campos[2];
 
     /* Validar os intervalos de cada campo */
     if (ano < ANO_MINIMO || ano > ANO_MAXIMO || mes < MES_MIN || mes > MES_MAX || dia < DIA_MIN || dia > DIA_MAX)
         return 0;
 
-    struct tm t;
-    memset(&t, 0, sizeof(t));
+    struct tm t = {0};
     t.tm_mday = dia;
     t.tm_mon = mes - MES_MIN;
     t.tm_year = ano - ANO_BASE_TM;

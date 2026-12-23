@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <limits.h>
 #include <ctype.h>
 #include "menu.h"
 #include "listagens.h"
@@ -10,7 +9,7 @@
 #include "config.h"
 
 /* Imprime uma linha de 'c' com a largura do menu */
-static void imprimirLinha(char c)
+void imprimirLinha(char c)
 {
     escreverLinha(stdout, c, LARGURA_MENU);
 }
@@ -18,11 +17,11 @@ static void imprimirLinha(char c)
 /* Pede um numero positivo (id de bicicleta ou numero de aluguer). 0 cancela.
    Devolve 1 se o utilizador escreveu um numero valido (> 0); 0 se cancelou, a entrada acabou
    ou o valor foi invalido (neste caso a mensagem de erro ja foi mostrada). */
-static int pedirNumero(const char *mensagem, int *valor)
+int pedirNumero(const char *mensagem, int *valor)
 {
     printf(" %s (0 para cancelar): ", mensagem);
 
-    ResultadoLeitura r = lerInteiro(0, INT_MAX, valor);
+    ResultadoLeitura r = lerInteiro(0, VALOR_MAXIMO_INT, valor);
     if (r == LER_INVALIDO)
     {
         printf("\n Valor invalido!\n");
@@ -80,7 +79,7 @@ int menuPrincipal(const Frota *frota)
 /* ------------------------------------------------------------ bicicletas */
 
 /* Imprime a pagina 'pagina' (a comecar em 0) da frota em forma de tabela */
-static void imprimirPagina(const Frota *frota, int pagina, int totalPaginas)
+void imprimirPagina(const Frota *frota, int pagina, int totalPaginas)
 {
     int inicio = pagina * LINHAS_POR_PAGINA;
     int fim = inicio + LINHAS_POR_PAGINA;
@@ -92,7 +91,7 @@ static void imprimirPagina(const Frota *frota, int pagina, int totalPaginas)
 }
 
 /* Grava a listagem completa das bicicletas (funcionalidade 16) */
-static void gravarListagemBicicletas(const Frota *frota)
+void gravarListagemBicicletas(const Frota *frota)
 {
     char nome[TAM_NOME_FICHEIRO] = "";
 
@@ -132,26 +131,25 @@ void menuListarBicicletas(const Frota *frota, const Tarifario *tarifario)
             return;
 
         /* Interpretar o comando escrito */
-        if (strcmp(linha, "n") == 0 || strcmp(linha, "N") == 0)
+        if (textoIgualSemCase(linha, "n"))
         {
             if (pagina < totalPaginas - 1)
                 pagina++;
         }
-        else if (strcmp(linha, "p") == 0 || strcmp(linha, "P") == 0)
+        else if (textoIgualSemCase(linha, "p"))
         {
             if (pagina > 0)
                 pagina--;
         }
-        else if (strcmp(linha, "g") == 0 || strcmp(linha, "G") == 0)
+        else if (textoIgualSemCase(linha, "g"))
         {
             gravarListagemBicicletas(frota);
         }
         else
         {
             /* Tem de ser um numero inteiro: 0 volta, outro valor e um id */
-            char *fim = NULL;
-            long id = strtol(linha, &fim, 10);
-            if (fim == linha || *fim != '\0')
+            int id = 0;
+            if (!textoParaInteiro(linha, &id))
             {
                 printf("\n Entrada invalida!\n");
                 pausar();
@@ -162,10 +160,10 @@ void menuListarBicicletas(const Frota *frota, const Tarifario *tarifario)
             }
             else
             {
-                const Bicicleta *b = (id > 0 && id <= INT_MAX) ? procurarBicicleta(frota, (int)id) : NULL;
+                const Bicicleta *b = procurarBicicleta(frota, id);
                 if (b == NULL)
                 {
-                    printf("\n Nao existe nenhuma bicicleta com o ID %ld.\n", id);
+                    printf("\n Nao existe nenhuma bicicleta com o ID %d.\n", id);
                     pausar();
                 }
                 else
@@ -404,7 +402,7 @@ void menuCancelarAluguer(Frota *frota, Alugueres *alugueres)
 /* ------------------------------------------------------------ manutencao */
 
 /* Fluxo de "marcar para manutencao": pede o id e o motivo */
-static void fluxoMarcarManutencao(Frota *frota)
+void fluxoMarcarManutencao(Frota *frota)
 {
     int id = 0;
     char linha[TAM_LINHA] = "";
@@ -445,7 +443,7 @@ static void fluxoMarcarManutencao(Frota *frota)
 }
 
 /* Fluxo de "reverter manutencao": pede o id e repoe a bicicleta como disponivel */
-static void fluxoReverterManutencao(Frota *frota)
+void fluxoReverterManutencao(Frota *frota)
 {
     int id = 0;
 

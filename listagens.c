@@ -47,18 +47,17 @@ void escreverListagemBicicletas(FILE *destino, const Frota *frota)
 
 /* -------------------------------------------------------------- alugueres */
 
-static void escreverCabecalhoAlugueres(FILE *destino)
+void escreverCabecalhoAlugueres(FILE *destino)
 {
     fprintf(destino, " %-5s %-5s %-9s %-16s %-16s %8s %-10s\n",
             "N.", "BIC.", "TIPO", "INICIO", "FIM", "VALOR", "ESTADO");
     escreverLinha(destino, '-', LARGURA_TABELA);
 }
 
-static void escreverLinhaAluguer(FILE *destino, const Aluguer *a)
+void escreverLinhaAluguer(FILE *destino, const Aluguer *a)
 {
     char inicio[TAM_DATA] = "";
     char fim[TAM_DATA] = "-";
-    char valor[TAM_DATA] = "-";
 
     formatarDataHoraCurta(a->inicio, inicio, TAM_DATA);
 
@@ -66,11 +65,17 @@ static void escreverLinhaAluguer(FILE *destino, const Aluguer *a)
     if (a->estado == ALUGUER_TERMINADO)
     {
         formatarDataHoraCurta(a->fim, fim, TAM_DATA);
-        snprintf(valor, TAM_DATA, "%.2f", a->valor);
     }
 
-    fprintf(destino, " %-5d %-5d %-9s %-16s %-16s %8s %-10s\n", a->numero, a->idBicicleta,
-            tipoParaTexto(a->tipo), inicio, fim, valor, estadoAluguerParaTexto(a->estado));
+    fprintf(destino, " %-5d %-5d %-9s %-16s %-16s ", a->numero, a->idBicicleta,
+            tipoParaTexto(a->tipo), inicio, fim);
+
+    /* O valor so existe nos alugueres terminados */
+    if (a->estado == ALUGUER_TERMINADO)
+        fprintf(destino, "%8.2f", a->valor);
+    else
+        fprintf(destino, "%8s", "-");
+    fprintf(destino, " %-10s\n", estadoAluguerParaTexto(a->estado));
 }
 
 int escreverAlugueresDoDia(FILE *destino, const Alugueres *alugueres, time_t dia)
@@ -137,7 +142,7 @@ int escreverAlugueresEmCurso(FILE *destino, const Alugueres *alugueres)
 /* ------------------------------------------------------------ estatisticas */
 
 /* Escreve "Periodo: dd/mm/aaaa a dd/mm/aaaa" */
-static void escreverPeriodo(FILE *destino, time_t primeiroDia, time_t ultimoDia)
+void escreverPeriodo(FILE *destino, time_t primeiroDia, time_t ultimoDia)
 {
     char inicio[TAM_DATA] = "";
     char fim[TAM_DATA] = "";
@@ -193,7 +198,7 @@ void escreverTipoMaisAlugado(FILE *destino, time_t primeiroDia, time_t ultimoDia
 }
 
 /* Escreve uma linha "<nome> : <media> min (<n> alugueres)" ou "sem dados" */
-static void escreverLinhaDuracao(FILE *destino, const char *nome, const ResumoDuracao *r)
+void escreverLinhaDuracao(FILE *destino, const char *nome, const ResumoDuracao *r)
 {
     if (r->quantidade == 0)
         fprintf(destino, " %-10s : sem alugueres terminados\n", nome);
@@ -219,7 +224,7 @@ void escreverDuracoesMedias(FILE *destino, const ResumoDuracao *geral, const Res
 /* ---------------------------------------------------- gravar em ficheiro */
 
 /* Valida o nome escolhido: nao vazio e sem caracteres proibidos em nomes de ficheiro */
-static int nomeFicheiroValido(const char *nome)
+int nomeFicheiroValido(const char *nome)
 {
     if (nome[0] == '\0')
         return 0;
@@ -227,14 +232,14 @@ static int nomeFicheiroValido(const char *nome)
     /* Rejeitar qualquer caracter proibido ou de controlo */
     for (int i = 0; nome[i] != '\0'; i++)
     {
-        if (strchr(CARACTERES_INVALIDOS_NOME, nome[i]) != NULL || (unsigned char)nome[i] < ' ')
+        if (contemCaractere(CARACTERES_INVALIDOS_NOME, nome[i]) || (unsigned char)nome[i] < ' ')
             return 0;
     }
     return 1;
 }
 
 /* Devolve 1 se o nome ja termina em ".txt" (sem distinguir maiusculas) */
-static int terminaEmTxt(const char *nome)
+int terminaEmTxt(const char *nome)
 {
     size_t n = strlen(nome);
     size_t e = strlen(EXTENSAO_LISTAGEM);
@@ -260,12 +265,17 @@ FILE *pedirFicheiroListagem(char *nomeFinal, size_t tamanho)
     }
 
     /* Acrescentar ".txt" se o utilizador nao o escreveu */
-    int escritos = snprintf(nomeFinal, tamanho, "%s%s", linha, terminaEmTxt(linha) ? "" : EXTENSAO_LISTAGEM);
-    if (escritos < 0 || (size_t)escritos >= tamanho)
+    size_t tamanhoNome = strlen(linha);
+    int temExtensao = terminaEmTxt(linha);
+    size_t tamanhoFinal = tamanhoNome + (temExtensao ? 0 : strlen(EXTENSAO_LISTAGEM));
+    if (tamanhoFinal >= tamanho)
     {
         printf(" Nome demasiado longo.\n");
         return NULL;
     }
+    strcpy(nomeFinal, linha);
+    if (!temExtensao)
+        strcpy(nomeFinal + tamanhoNome, EXTENSAO_LISTAGEM);
 
     /* Nunca sobrescrever os ficheiros de instalacao */
     if (textoIgualSemCase(nomeFinal, FICHEIRO_BICICLETAS_TXT) || textoIgualSemCase(nomeFinal, FICHEIRO_TARIFARIO_TXT))

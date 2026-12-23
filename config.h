@@ -86,4 +86,10 @@
 #define MANUT_MARCAR       1
 #define MANUT_REVERTER     2
 
+/* Conversao de texto para numeros */
+#define MAX_DIGITOS_INT    9           /* maximo de digitos de um inteiro lido (cabe sempre num int) */
+#define VALOR_MAXIMO_INT   999999999   /* maior valor com MAX_DIGITOS_INT digitos                    */
+#define SEPARADOR_DATA     "/"         /* separador dos campos de uma data (dd/mm/aaaa)              */
+#define PONTO_DECIMAL      '.'         /* separador decimal dos precos                                */
+
 #endif

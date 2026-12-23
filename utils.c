@@ -44,20 +44,93 @@ int lerLinha(char *destino, int tamanho)
 ResultadoLeitura lerInteiro(int min, int max, int *valor)
 {
     char linha[TAM_LINHA] = "";
-    char *fim = NULL;
+    int n = 0;
 
     if (valor == NULL)
         return LER_INVALIDO;
     if (!lerLinha(linha, TAM_LINHA))
         return LER_FIM;
 
-    /* strtol: 'fim' aponta para o 1.o caracter nao convertido */
-    long n = strtol(linha, &fim, 10);
-    if (fim == linha || *fim != '\0' || n < min || n > max)
+    /* So aceita algarismos e um valor dentro do intervalo pedido */
+    if (!textoParaInteiro(linha, &n) || n < min || n > max)
         return LER_INVALIDO;
 
-    *valor = (int)n;
+    *valor = n;
     return LER_OK;
+}
+
+int textoParaInteiro(const char *texto, int *valor)
+{
+    if (texto == NULL || valor == NULL || texto[0] == '\0')
+        return 0;
+
+    /* Todos os caracteres tem de ser algarismos e nao podem ser demasiados */
+    int i = 0;
+    while (texto[i] != '\0')
+    {
+        if (!isdigit((unsigned char)texto[i]))
+            return 0;
+        i++;
+    }
+    if (i > MAX_DIGITOS_INT)
+        return 0;
+
+    *valor = atoi(texto);
+    return 1;
+}
+
+int textoParaDecimal(const char *texto, double *valor)
+{
+    if (texto == NULL || valor == NULL)
+        return 0;
+
+    /* Algarismos e, no maximo, um ponto decimal; tem de haver pelo menos um algarismo */
+    int algarismos = 0;
+    int pontos = 0;
+    for (int i = 0; texto[i] != '\0'; i++)
+    {
+        if (isdigit((unsigned char)texto[i]))
+            algarismos++;
+        else if (texto[i] == PONTO_DECIMAL)
+            pontos++;
+        else
+            return 0;
+    }
+    if (algarismos == 0 || pontos > 1)
+        return 0;
+
+    *valor = atof(texto);
+    return 1;
+}
+
+int textosIguais(const char *a, const char *b)
+{
+    if (a == NULL || b == NULL)
+        return 0;
+
+    /* Comparar caracter a caracter ate ao fim de um dos textos */
+    while (*a != '\0' && *b != '\0')
+    {
+        if (*a != *b)
+            return 0;
+        a++;
+        b++;
+    }
+    return *a == *b;   /* iguais so se ambos chegaram ao fim */
+}
+
+int contemCaractere(const char *texto, char c)
+{
+    if (texto == NULL)
+        return 0;
+
+    /* Percorrer o texto ate ao fim a procura do caracter */
+    for (int i = 0; texto[i] != '\0'; i++)
+    {
+        if (texto[i] == c)
+            return 1;
+    }
+    return 0;
 }
 
 int lerConfirmacao(const char *pergunta)
@@ -75,8 +148,8 @@ int linhaEhCabecalho(const char *linha)
     if (linha == NULL)
         return 0;
 
-    /* Saltar separadores no inicio da linha (strchr com '\0' devolve != NULL, dai a 1.a condicao) */
-    while (*linha != '\0' && strchr(SEPARADORES, *linha) != NULL)
+    /* Saltar separadores no inicio da linha */
+    while (*linha != '\0' && contemCaractere(SEPARADORES, *linha))
         linha++;
     return *linha == '<';
 }

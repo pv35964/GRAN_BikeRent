@@ -5,14 +5,14 @@
 #include "utils.h"
 
 /* Converte texto para um preco >= 0; devolve 1 se ok, 0 se invalido */
-static int lerPreco(const char *texto, double *preco)
+int lerPreco(const char *texto, double *preco)
 {
     if (texto == NULL)
         return 0;
 
-    char *fim = NULL;
-    double valor = strtod(texto, &fim);
-    if (fim == texto || *fim != '\0' || valor < 0.0)
+    /* So aceita algarismos com, no maximo, um ponto decimal (logo, nunca e negativo) */
+    double valor = 0.0;
+    if (!textoParaDecimal(texto, &valor))
         return 0;
 
     *preco = valor;

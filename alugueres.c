@@ -53,7 +53,7 @@ const char *estadoAluguerParaTexto(char estado)
 }
 
 /* Garante espaco para mais um aluguer; devolve 1 se ok, 0 se falhar. */
-static int garantirEspaco(Alugueres *alugueres)
+int garantirEspaco(Alugueres *alugueres)
 {
     /* Ainda ha espaco: nada a fazer */
     if (alugueres->total < alugueres->capacidade)
@@ -72,7 +72,7 @@ static int garantirEspaco(Alugueres *alugueres)
 
 /* Acrescenta um aluguer em curso ao fim do vetor e devolve-o (NULL se faltar memoria).
    O numero e sequencial: ultimo + 1. */
-static Aluguer *acrescentarAluguer(Alugueres *alugueres, int idBicicleta, TipoBicicleta tipo, time_t agora)
+Aluguer *acrescentarAluguer(Alugueres *alugueres, int idBicicleta, TipoBicicleta tipo, time_t agora)
 {
     if (!garantirEspaco(alugueres))
         return NULL;

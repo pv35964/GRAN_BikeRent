@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include <locale.h>
 #include "config.h"
 #include "bicicletas.h"
 #include "tarifario.h"
@@ -12,7 +13,7 @@
 
 /* Instalacao (1.a utilizacao): le os ficheiros de texto iniciais.
    Devolve 1 se correu bem, 0 se houve erro (ja mostrado ao utilizador). */
-static int instalar(Frota *frota, Tarifario *tarifario, Alugueres *alugueres)
+int instalar(Frota *frota, Tarifario *tarifario, Alugueres *alugueres)
 {
     int ignoradas = 0;
     ResultadoFrota rf = carregarFrotaTxt(frota, FICHEIRO_BICICLETAS_TXT, &ignoradas);
@@ -64,6 +65,11 @@ static int instalar(Frota *frota, Tarifario *tarifario, Alugueres *alugueres)
 
 int main(void)
 {
+    /* Idioma portugues (acentos); o separador decimal volta a ser o ponto, porque os
+       ficheiros .txt e o atof usam "1.50" e nao "1,50" */
+    setlocale(LC_ALL, "Portuguese");
+    setlocale(LC_NUMERIC, "C");
+
     Tarifario tarifario = {{{0.0, 0.0}}};
     int opcao = -1;
     int arranqueOk = 0;

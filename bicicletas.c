@@ -1,18 +1,20 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <limits.h>
 #include "bicicletas.h"
 #include "utils.h"
 
-/* Nomes dos tipos, na mesma ordem do enum TipoBicicleta */
-static const char *NOMES_TIPOS[NUM_TIPOS] = {"BTT", "ESTRADA", "ELETRICA", "INFANTIL"};
-
 const char *tipoParaTexto(TipoBicicleta tipo)
 {
-    if (tipo < 0 || tipo >= NUM_TIPOS)
-        return "?";
-    return NOMES_TIPOS[tipo];
+    /* Nome de cada tipo (os nomes usados nos ficheiros de texto) */
+    switch (tipo)
+    {
+    case TIPO_BTT:      return "BTT";
+    case TIPO_ESTRADA:  return "ESTRADA";
+    case TIPO_ELETRICA: return "ELETRICA";
+    case TIPO_INFANTIL: return "INFANTIL";
+    default:            return "?";
+    }
 }
 
 int textoParaTipo(const char *texto, TipoBicicleta *tipo)
@@ -23,7 +25,7 @@ int textoParaTipo(const char *texto, TipoBicicleta *tipo)
     /* Procurar o texto na tabela de nomes */
     for (int i = 0; i < NUM_TIPOS; i++)
     {
-        if (strcmp(texto, NOMES_TIPOS[i]) == 0)
+        if (textosIguais(texto, tipoParaTexto((TipoBicicleta)i)))
         {
             *tipo = (TipoBicicleta)i;
             return 1;
@@ -149,7 +151,7 @@ typedef enum
 
 /* Interpreta uma linha "<id> <tipo> <estado>" e preenche *b.
    Nota: strtok altera a linha recebida. */
-static ResultadoLinha interpretarLinhaFrota(char *linha, Bicicleta *b)
+ResultadoLinha interpretarLinhaFrota(char *linha, Bicicleta *b)
 {
     /* O ficheiro pode ter uma linha de cabecalho ("<id> <tipo> <estado>"): ignorar */
     if (linhaEhCabecalho(linha))
@@ -166,9 +168,8 @@ static ResultadoLinha interpretarLinhaFrota(char *linha, Bicicleta *b)
         return LINHA_INVALIDA;
 
     /* id: inteiro positivo, sem lixo no fim */
-    char *fim = NULL;
-    long id = strtol(campoId, &fim, 10);
-    if (fim == campoId || *fim != '\0' || id <= 0 || id > INT_MAX)
+    int id = 0;
+    if (!textoParaInteiro(campoId, &id) || id <= 0)
         return LINHA_INVALIDA;
 
     /* tipo: tem de ser um dos nomes conhecidos */
@@ -182,7 +183,7 @@ static ResultadoLinha interpretarLinhaFrota(char *linha, Bicicleta *b)
         (estado != ESTADO_DISPONIVEL && estado != ESTADO_ALUGADA && estado != ESTADO_MANUTENCAO))
         return LINHA_INVALIDA;
 
-    b->id = (int)id;
+    b->id = id;
     b->tipo = tipo;
     b->estado = estado;
     /* O ficheiro de instalacao nao indica o motivo: se estiver em manutencao fica "outro" */

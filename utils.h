@@ -35,6 +35,20 @@ int linhaEhCabecalho(const char *linha);
 /* Compara dois textos ignorando maiusculas/minusculas. Devolve 1 se forem iguais. */
 int textoIgualSemCase(const char *a, const char *b);
 
+/* Converte um texto formado so por algarismos (ate MAX_DIGITOS_INT) num inteiro >= 0.
+   Devolve 1 se valido (valor em *valor), 0 caso contrario. */
+int textoParaInteiro(const char *texto, int *valor);
+
+/* Converte um texto como "12" ou "1.50" (algarismos com, no maximo, um ponto) num double >= 0.
+   Devolve 1 se valido (valor em *valor), 0 caso contrario. */
+int textoParaDecimal(const char *texto, double *valor);
+
+/* Devolve 1 se os dois textos forem exatamente iguais. */
+int textosIguais(const char *a, const char *b);
+
+/* Devolve 1 se o texto contiver o caracter 'c'. */
+int contemCaractere(const char *texto, char c);
+
 /* Escreve uma linha com 'largura' repeticoes do caracter 'c' (seguida de '\n'). */
 void escreverLinha(FILE *destino, char c, int largura);
 
